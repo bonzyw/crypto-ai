@@ -845,7 +845,7 @@ class CryptoVisionApp {
 
     // ---------- ANALYSIS ----------
     runAnalysis() {
-        if (!this.candles || this.candles.length < 50) return;
+        if (!this.candles || this.candles.length < 15) return;
 
         const closes = this.candles.map(c => ({ time: c.time, close: c.close }));
         this.analysisResult = TechnicalAnalysis.generateSignals(this.candles, closes);
@@ -854,7 +854,9 @@ class CryptoVisionApp {
         this.updateSignalDashboard();
 
         // Check for alerts
-        this.alertSystem.checkAndAlert(this.analysisResult.composite, this.currentCoinInfo.base);
+        if (this.alertSystem && this.analysisResult && this.analysisResult.composite) {
+            this.alertSystem.checkAndAlert(this.analysisResult.composite, this.currentCoinInfo.base);
+        }
     }
 
     // ---------- WEBSOCKET ----------
@@ -1119,25 +1121,27 @@ class CryptoVisionApp {
         // MACD values
         if (indicators.macd && indicators.macd.length > 0) {
             const lastMacd = indicators.macd[indicators.macd.length - 1];
-            document.getElementById('macdLineValue').textContent = lastMacd.macd.toFixed(4);
-            document.getElementById('macdSignalLineValue').textContent = lastMacd.signal.toFixed(4);
+            if (document.getElementById('macdLineValue')) document.getElementById('macdLineValue').textContent = lastMacd.macd.toFixed(4);
+            if (document.getElementById('macdSignalLineValue')) document.getElementById('macdSignalLineValue').textContent = lastMacd.signal.toFixed(4);
             const histEl = document.getElementById('macdHistValue');
-            histEl.textContent = lastMacd.histogram.toFixed(4);
-            histEl.className = `value mono ${lastMacd.histogram >= 0 ? 'text-gain' : 'text-loss'}`;
+            if (histEl) {
+                histEl.textContent = lastMacd.histogram.toFixed(4);
+                histEl.className = `value mono ${lastMacd.histogram >= 0 ? 'text-gain' : 'text-loss'}`;
+            }
         }
 
         // Stochastic D
         if (indicators.stochastic && indicators.stochastic.length > 0) {
             const lastStoch = indicators.stochastic[indicators.stochastic.length - 1];
-            document.getElementById('stochDValue').textContent = lastStoch.d.toFixed(1);
+            if (document.getElementById('stochDValue')) document.getElementById('stochDValue').textContent = lastStoch.d.toFixed(1);
         }
 
         // Bollinger values
         if (indicators.bollingerBands && indicators.bollingerBands.length > 0) {
             const lastBB = indicators.bollingerBands[indicators.bollingerBands.length - 1];
-            document.getElementById('bbUpperValue').textContent = formatPrice(lastBB.upper);
-            document.getElementById('bbMiddleValue').textContent = formatPrice(lastBB.middle);
-            document.getElementById('bbLowerValue').textContent = formatPrice(lastBB.lower);
+            if (document.getElementById('bbUpperValue')) document.getElementById('bbUpperValue').textContent = formatPrice(lastBB.upper);
+            if (document.getElementById('bbMiddleValue')) document.getElementById('bbMiddleValue').textContent = formatPrice(lastBB.middle);
+            if (document.getElementById('bbLowerValue')) document.getElementById('bbLowerValue').textContent = formatPrice(lastBB.lower);
 
             // Position dot
             const range = lastBB.upper - lastBB.lower;
@@ -1149,27 +1153,31 @@ class CryptoVisionApp {
         // EMA values
         if (indicators.ema9 && indicators.ema9.length > 0) {
             const lastEma9 = indicators.ema9[indicators.ema9.length - 1];
-            document.getElementById('ema9Value').textContent = formatPrice(lastEma9.value);
+            if (document.getElementById('ema9Value')) document.getElementById('ema9Value').textContent = formatPrice(lastEma9.value);
         }
         if (indicators.ema21 && indicators.ema21.length > 0) {
             const lastEma21 = indicators.ema21[indicators.ema21.length - 1];
-            document.getElementById('ema21Value').textContent = formatPrice(lastEma21.value);
+            if (document.getElementById('ema21Value')) document.getElementById('ema21Value').textContent = formatPrice(lastEma21.value);
         }
         if (indicators.ema9 && indicators.ema21 && indicators.ema9.length > 0 && indicators.ema21.length > 0) {
             const spread = indicators.ema9[indicators.ema9.length - 1].value - indicators.ema21[indicators.ema21.length - 1].value;
             const spreadEl = document.getElementById('emaSpreadValue');
-            spreadEl.textContent = formatPrice(spread);
-            spreadEl.className = `value mono ${spread >= 0 ? 'text-gain' : 'text-loss'}`;
+            if (spreadEl) {
+                spreadEl.textContent = formatPrice(spread);
+                spreadEl.className = `value mono ${spread >= 0 ? 'text-gain' : 'text-loss'}`;
+            }
         }
 
         // Volume values
         if (indicators.volume && indicators.volume.length > 0) {
             const lastVol = indicators.volume[indicators.volume.length - 1];
-            document.getElementById('volCurrentValue').textContent = formatVolume(lastVol.volume);
-            document.getElementById('volAvgValue').textContent = formatVolume(lastVol.avgVolume);
+            if (document.getElementById('volCurrentValue')) document.getElementById('volCurrentValue').textContent = formatVolume(lastVol.volume);
+            if (document.getElementById('volAvgValue')) document.getElementById('volAvgValue').textContent = formatVolume(lastVol.avgVolume);
             const ratioEl = document.getElementById('volRatioValue');
-            ratioEl.textContent = lastVol.ratio.toFixed(2) + 'x';
-            ratioEl.className = `value mono ${lastVol.isSpike ? 'text-gain' : ''}`;
+            if (ratioEl) {
+                ratioEl.textContent = lastVol.ratio.toFixed(2) + 'x';
+                ratioEl.className = `value mono ${lastVol.isSpike ? 'text-gain' : ''}`;
+            }
         }
     }
 
@@ -1180,18 +1188,20 @@ class CryptoVisionApp {
         const signal = composite.signal;
 
         // Score display
-        document.getElementById('gaugeScore').textContent = (score * 100).toFixed(0);
+        if (document.getElementById('gaugeScore')) document.getElementById('gaugeScore').textContent = (score * 100).toFixed(0);
 
         // Label
         const label = document.getElementById('gaugeLabel');
-        label.textContent = signal.replace('_', ' ');
+        if (label) label.textContent = signal.replace('_', ' ');
 
         // Color the gauge
         const card = document.getElementById('aiScoreCard');
-        card.className = 'signal-card ai-score-card';
-        if (signal.includes('BUY')) card.classList.add('signal-buy');
-        else if (signal.includes('SELL')) card.classList.add('signal-sell');
-        else card.classList.add('signal-hold');
+        if (card) {
+            card.className = 'signal-card ai-score-card';
+            if (signal.includes('BUY')) card.classList.add('signal-buy');
+            else if (signal.includes('SELL')) card.classList.add('signal-sell');
+            else card.classList.add('signal-hold');
+        }
 
         // Gauge fill - map score from [-1, 1] to [0%, 100%] rotation
         const gaugeFill = document.getElementById('gaugeFill');
