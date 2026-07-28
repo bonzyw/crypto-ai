@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CryptoVision — AI-Powered Cryptocurrency Trading Dashboard with real-time data, technical analysis, and predictive buy/sell signals">
+    <title>CryptoVision — AI Crypto Trading Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- TradingView Lightweight Charts -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+
+    <!-- App Styles -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Favicon (inline SVG) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+</head>
+<body>
+
+    <!-- ====== APP LAYOUT ====== -->
+    <div class="app-layout" id="app">
+
+        <!-- ====== HEADER ====== -->
+        <header class="header" id="header">
+            <div class="header-left">
+                <div class="logo" id="logo">
+                    <span class="logo-icon">◈</span>
+                    <span class="logo-text">CryptoVision</span>
+                    <span class="logo-badge">AI</span>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="search-box" id="searchBox">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search 700+ Binance coins... (e.g., BTC, PEPE, SOL, SUI, NEAR)">
+                    <div class="search-results" id="searchResults"></div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div class="market-stats" id="marketStats">
+                    <div class="stat-item">
+                        <span class="stat-label">BTC Dominance</span>
+                        <span class="stat-value mono" id="btcDominance">—%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Fear & Greed</span>
+                        <span class="stat-value mono" id="fearGreedValue">—</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">24h Volume</span>
+                        <span class="stat-value mono" id="totalVolume">—</span>
+                    </div>
+                </div>
+                <button class="btn-icon-text" id="guideBtn" title="How CryptoVision Works">
+                    <span class="icon">❓</span>
+                    <span>Guide</span>
+                </button>
+                <button class="btn-icon" id="settingsBtn" title="Settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- ====== SIDEBAR — Watchlist ====== -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">Watchlist</h2>
+                <div class="sidebar-tabs">
+                    <button class="sidebar-tab active" data-filter="all">All</button>
+                    <button class="sidebar-tab" data-filter="favorites">★</button>
+                </div>
+            </div>
+
+            <div class="coin-list" id="coinList">
+                <!-- Populated dynamically by app.js -->
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+                <div class="coin-item-skeleton loading"></div>
+            </div>
+        </aside>
+
+        <!-- ====== MAIN CONTENT ====== -->
+        <main class="main-content" id="mainContent">
+
+            <!-- Pair Header -->
+            <div class="pair-header" id="pairHeader">
+                <div class="pair-info">
+                    <h1 class="pair-name" id="pairName">BTC/USDT</h1>
+                    <span class="pair-exchange">Binance</span>
+                </div>
+                <div class="pair-price-group">
+                    <span class="pair-price mono" id="currentPrice">—</span>
+                    <span class="pair-change mono" id="priceChange">—</span>
+                </div>
+                <div class="pair-stats">
+                    <div class="pair-stat">
+                        <span class="pair-stat-label">24h High</span>
+                        <span class="pair-stat-value mono" id="high24h">—</span>
+                    </div>
+                    <div class="pair-stat">
+                        <span class="pair-stat-label">24h Low</span>
+                        <span class="pair-stat-value mono" id="low24h">—</span>
+                    </div>
+                    <div class="pair-stat">
+                        <span class="pair-stat-label">24h Volume</span>
+                        <span class="pair-stat-value mono" id="volume24h">—</span>
+                    </div>
+                    <div class="pair-stat">
+                        <span class="pair-stat-label">Market Cap</span>
+                        <span class="pair-stat-value mono" id="marketCap">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeframe Tabs -->
+            <div class="timeframe-bar" id="timeframeBar">
+                <div class="timeframe-tabs">
+                    <button class="tf-tab" data-interval="1m">1m</button>
+                    <button class="tf-tab" data-interval="5m">5m</button>
+                    <button class="tf-tab" data-interval="15m">15m</button>
+                    <button class="tf-tab active" data-interval="1h">1H</button>
+                    <button class="tf-tab" data-interval="4h">4H</button>
+                    <button class="tf-tab" data-interval="1d">1D</button>
+                    <button class="tf-tab" data-interval="1w">1W</button>
+                </div>
+                <div class="chart-controls">
+                    <div class="indicator-toggles" id="indicatorToggles">
+                        <button class="indicator-toggle active" data-indicator="ema" title="EMA 9/21">EMA</button>
+                        <button class="indicator-toggle active" data-indicator="bb" title="Bollinger Bands">BB</button>
+                        <button class="indicator-toggle" data-indicator="sma50" title="SMA 50">SMA50</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Chart -->
+            <div class="chart-wrapper" id="chartWrapper">
+                <div class="chart-container" id="chartContainer">
+                    <!-- TradingView Lightweight Charts renders here -->
+                </div>
+                <div class="chart-overlay-info" id="chartOverlay">
+                    <span class="overlay-label">O</span><span class="overlay-value mono" id="overlayOpen">—</span>
+                    <span class="overlay-label">H</span><span class="overlay-value mono" id="overlayHigh">—</span>
+                    <span class="overlay-label">L</span><span class="overlay-value mono" id="overlayLow">—</span>
+                    <span class="overlay-label">C</span><span class="overlay-value mono" id="overlayClose">—</span>
+                    <span class="overlay-label">V</span><span class="overlay-value mono" id="overlayVolume">—</span>
+                </div>
+            </div>
+
+            <!-- Volume Chart -->
+            <div class="sub-chart-container" id="volumeChartContainer">
+                <div class="sub-chart-header">
+                    <span class="sub-chart-title">Volume</span>
+                </div>
+                <div class="sub-chart" id="volumeChart"></div>
+            </div>
+
+            <!-- RSI Chart -->
+            <div class="sub-chart-container" id="rsiChartContainer">
+                <div class="sub-chart-header">
+                    <span class="sub-chart-title">RSI (14)</span>
+                    <span class="sub-chart-value mono" id="rsiValue">—</span>
+                </div>
+                <div class="sub-chart" id="rsiChart"></div>
+            </div>
+
+            <!-- MACD Chart -->
+            <div class="sub-chart-container" id="macdChartContainer">
+                <div class="sub-chart-header">
+                    <span class="sub-chart-title">MACD (12, 26, 9)</span>
+                </div>
+                <div class="sub-chart" id="macdChart"></div>
+            </div>
+
+            <!-- ====== SIGNAL DASHBOARD ====== -->
+            <div class="signal-dashboard" id="signalDashboard">
+                <div class="signal-dashboard-header">
+                    <h2 class="section-title">AI Signal & Trade Prediction</h2>
+                    <span class="last-updated" id="signalLastUpdated">Updated: —</span>
+                </div>
+
+                <!-- MVP Actionable Prediction Banner -->
+                <div class="prediction-banner" id="predictionBanner">
+                    <div class="prediction-main">
+                        <div class="prediction-badge-container">
+                            <span class="prediction-action-label">AI Decision</span>
+                            <span class="prediction-badge badge-buy" id="predSignalBadge">STRONG BUY</span>
+                        </div>
+                        <div class="prediction-summary">
+                            <span class="pred-symbol" id="predSymbol">BTC/USDT</span>
+                            <span class="pred-reason" id="predReason">7 Indicators Confirm Bullish Momentum</span>
+                        </div>
+                    </div>
+
+                    <div class="prediction-targets">
+                        <div class="target-item">
+                            <span class="target-label">Entry</span>
+                            <span class="target-val mono" id="targetEntry">$65,000.00</span>
+                        </div>
+                        <div class="target-item">
+                            <span class="target-label text-gain">Take Profit 1</span>
+                            <span class="target-val mono text-gain" id="targetTp1">$66,625.00</span>
+                        </div>
+                        <div class="target-item">
+                            <span class="target-label text-gain">Take Profit 2</span>
+                            <span class="target-val mono text-gain" id="targetTp2">$68,250.00</span>
+                        </div>
+                        <div class="target-item">
+                            <span class="target-label text-loss">Stop Loss</span>
+                            <span class="target-val mono text-loss" id="targetSl">$64,025.00</span>
+                        </div>
+                        <div class="target-item">
+                            <span class="target-label">R : R</span>
+                            <span class="target-val mono" id="targetRr">1 : 2.5</span>
+                        </div>
+                    </div>
+
+                    <button class="btn-execute-prediction" id="btnExecutePrediction">
+                        ⚡ Quick Execute Signal
+                    </button>
+                </div>
+
+                <div class="signal-grid">
+                    <!-- AI Composite Score -->
+                    <div class="signal-card ai-score-card" id="aiScoreCard">
+                        <div class="ai-score-gauge" id="aiScoreGauge">
+                            <div class="gauge-ring" id="gaugeRing">
+                                <div class="gauge-fill" id="gaugeFill"></div>
+                            </div>
+                            <div class="gauge-center">
+                                <span class="gauge-score mono" id="gaugeScore">—</span>
+                                <span class="gauge-label" id="gaugeLabel">ANALYZING</span>
+                            </div>
+                        </div>
+                        <div class="ai-confidence" id="aiConfidence">
+                            <span class="confidence-label">Confidence</span>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" id="confidenceFill"></div>
+                            </div>
+                            <span class="confidence-value mono" id="confidenceValue">—%</span>
+                        </div>
+                    </div>
+
+                    <!-- Individual Indicator Cards -->
+                    <div class="signal-card" id="rsiSignalCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">RSI (14)</span>
+                            <span class="signal-badge" id="rsiBadge">—</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <span class="signal-main-value mono" id="rsiSignalValue">—</span>
+                            <div class="signal-bar">
+                                <div class="signal-bar-zones">
+                                    <div class="zone zone-oversold"></div>
+                                    <div class="zone zone-neutral"></div>
+                                    <div class="zone zone-overbought"></div>
+                                </div>
+                                <div class="signal-bar-needle" id="rsiNeedle"></div>
+                            </div>
+                            <div class="signal-bar-labels">
+                                <span>0</span><span>30</span><span>70</span><span>100</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signal-card" id="macdSignalCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">MACD</span>
+                            <span class="signal-badge" id="macdBadge">—</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <div class="macd-values">
+                                <div class="macd-line-value">
+                                    <span class="label">MACD</span>
+                                    <span class="value mono" id="macdLineValue">—</span>
+                                </div>
+                                <div class="macd-line-value">
+                                    <span class="label">Signal</span>
+                                    <span class="value mono" id="macdSignalLineValue">—</span>
+                                </div>
+                                <div class="macd-line-value">
+                                    <span class="label">Histogram</span>
+                                    <span class="value mono" id="macdHistValue">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signal-card" id="bbSignalCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">Bollinger Bands</span>
+                            <span class="signal-badge" id="bbBadge">—</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <div class="bb-values">
+                                <div class="bb-line">
+                                    <span class="label">Upper</span>
+                                    <span class="value mono" id="bbUpperValue">—</span>
+                                </div>
+                                <div class="bb-line">
+                                    <span class="label">Middle</span>
+                                    <span class="value mono" id="bbMiddleValue">—</span>
+                                </div>
+                                <div class="bb-line">
+                                    <span class="label">Lower</span>
+                                    <span class="value mono" id="bbLowerValue">—</span>
+                                </div>
+                            </div>
+                            <div class="bb-position-bar">
+                                <div class="bb-price-dot" id="bbPriceDot"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signal-card" id="emaSignalCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">EMA Cross (9/21)</span>
+                            <span class="signal-badge" id="emaBadge">—</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <div class="ema-values">
+                                <div class="ema-line">
+                                    <span class="label">EMA 9</span>
+                                    <span class="value mono" id="ema9Value">—</span>
+                                </div>
+                                <div class="ema-line">
+                                    <span class="label">EMA 21</span>
+                                    <span class="value mono" id="ema21Value">—</span>
+                                </div>
+                                <div class="ema-line">
+                                    <span class="label">Spread</span>
+                                    <span class="value mono" id="emaSpreadValue">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signal-card" id="stochSignalCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">Stochastic (14,3)</span>
+                            <span class="signal-badge" id="stochBadge">—</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <div class="stoch-values">
+                                <div class="stoch-line">
+                                    <span class="label">%K</span>
+                                    <span class="value mono" id="stochKValue">—</span>
+                                </div>
+                                <div class="stoch-line">
+                                    <span class="label">%D</span>
+                                    <span class="value mono" id="stochDValue">—</span>
+                                </div>
+                            </div>
+                            <div class="signal-bar">
+                                <div class="signal-bar-zones">
+                                    <div class="zone zone-oversold"></div>
+                                    <div class="zone zone-neutral"></div>
+                                    <div class="zone zone-overbought"></div>
+                                </div>
+                                <div class="signal-bar-needle" id="stochNeedle"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signal-card" id="volumeSignalCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">Volume</span>
+                            <span class="signal-badge" id="volumeBadge">—</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <div class="volume-info">
+                                <div class="vol-line">
+                                    <span class="label">Current</span>
+                                    <span class="value mono" id="volCurrentValue">—</span>
+                                </div>
+                                <div class="vol-line">
+                                    <span class="label">Avg (20)</span>
+                                    <span class="value mono" id="volAvgValue">—</span>
+                                </div>
+                                <div class="vol-line">
+                                    <span class="label">Ratio</span>
+                                    <span class="value mono" id="volRatioValue">—x</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fear & Greed Widget -->
+                    <div class="signal-card fear-greed-card" id="fearGreedCard">
+                        <div class="signal-card-header">
+                            <span class="signal-name">Fear & Greed Index</span>
+                        </div>
+                        <div class="signal-card-body">
+                            <div class="fear-greed-gauge" id="fearGreedGauge">
+                                <div class="fg-arc">
+                                    <div class="fg-needle" id="fgNeedle"></div>
+                                </div>
+                                <div class="fg-value-container">
+                                    <span class="fg-score mono" id="fgScore">—</span>
+                                    <span class="fg-label" id="fgLabel">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ====== RIGHT PANEL ====== -->
+        <aside class="panel" id="rightPanel">
+
+            <!-- Order Book -->
+            <div class="panel-section" id="orderBookSection">
+                <div class="panel-section-header">
+                    <h3 class="panel-title">Order Book</h3>
+                    <div class="orderbook-toggle">
+                        <button class="ob-btn active" data-view="both" title="Both">
+                            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="5" fill="#10b981" rx="1"/><rect x="1" y="8" width="12" height="5" fill="#ef4444" rx="1"/></svg>
+                        </button>
+                        <button class="ob-btn" data-view="bids" title="Bids">
+                            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="#10b981" rx="1"/></svg>
+                        </button>
+                        <button class="ob-btn" data-view="asks" title="Asks">
+                            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="#ef4444" rx="1"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="orderbook-header">
+                    <span>Price (USDT)</span>
+                    <span>Amount</span>
+                    <span>Total</span>
+                </div>
+
+                <div class="orderbook-asks" id="orderbookAsks">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <div class="orderbook-spread" id="orderbookSpread">
+                    <span class="spread-price mono" id="spreadPrice">—</span>
+                    <span class="spread-label">Spread</span>
+                    <span class="spread-value mono" id="spreadValue">—</span>
+                </div>
+
+                <div class="orderbook-bids" id="orderbookBids">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Trade Form -->
+            <div class="panel-section" id="tradeSection">
+                <div class="panel-section-header">
+                    <h3 class="panel-title">Trade</h3>
+                    <span class="virtual-badge">Virtual</span>
+                </div>
+
+                <div class="trade-tabs">
+                    <button class="trade-tab active" data-side="buy" id="buyTab">Buy</button>
+                    <button class="trade-tab" data-side="sell" id="sellTab">Sell</button>
+                </div>
+
+                <form class="trade-form" id="tradeForm">
+                    <div class="form-group">
+                        <label class="form-label">Price (USDT)</label>
+                        <div class="input-group">
+                            <input type="number" class="form-input mono" id="tradePrice" step="any" placeholder="Market price">
+                            <button type="button" class="input-addon" id="marketPriceBtn" title="Use market price">M</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Amount (USD)</label>
+                        <div class="input-group">
+                            <input type="number" class="form-input mono" id="tradeAmount" step="any" placeholder="0.00" min="0">
+                        </div>
+                        <div class="amount-shortcuts">
+                            <button type="button" class="shortcut-btn" data-percent="25">25%</button>
+                            <button type="button" class="shortcut-btn" data-percent="50">50%</button>
+                            <button type="button" class="shortcut-btn" data-percent="75">75%</button>
+                            <button type="button" class="shortcut-btn" data-percent="100">100%</button>
+                        </div>
+                        <div class="quick-dollar-presets">
+                            <button type="button" class="preset-btn" data-val="100">+$100</button>
+                            <button type="button" class="preset-btn" data-val="500">+$500</button>
+                            <button type="button" class="preset-btn" data-val="1000">+$1K</button>
+                            <button type="button" class="preset-btn" data-val="5000">+$5K</button>
+                        </div>
+                    </div>
+
+                    <div class="trade-summary" id="tradeSummary">
+                        <div class="summary-row">
+                            <span>You'll receive</span>
+                            <span class="mono" id="tradeReceive">— BTC</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Available</span>
+                            <span class="mono" id="tradeAvailable">$10,000.00</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="trade-submit buy-btn" id="tradeSubmitBtn">Buy BTC</button>
+                </form>
+            </div>
+
+            <!-- Portfolio -->
+            <div class="panel-section" id="portfolioSection">
+                <div class="panel-section-header">
+                    <h3 class="panel-title">Portfolio</h3>
+                    <button class="btn-text" id="resetPortfolioBtn" title="Reset portfolio">Reset</button>
+                </div>
+
+                <div class="portfolio-balance">
+                    <span class="balance-label">Total Value</span>
+                    <span class="balance-value mono" id="portfolioTotal">$10,000.00</span>
+                    <span class="balance-pnl mono" id="portfolioPnl">$0.00 (0.00%)</span>
+                </div>
+
+                <div class="portfolio-breakdown">
+                    <div class="breakdown-item">
+                        <span class="label">Cash</span>
+                        <span class="value mono" id="portfolioCash">$10,000.00</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="label">Positions</span>
+                        <span class="value mono" id="portfolioPositions">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="positions-list" id="positionsList">
+                    <div class="empty-state" id="noPositions">
+                        <span class="empty-icon">📊</span>
+                        <span class="empty-text">No open positions</span>
+                        <span class="empty-sub">Use the trade form to buy your first crypto</span>
+                    </div>
+                </div>
+
+                <!-- Trade History -->
+                <div class="trade-history-header" id="tradeHistoryHeader">
+                    <span class="panel-subtitle">Recent Trades</span>
+                    <button class="btn-text" id="viewAllTradesBtn">View All</button>
+                </div>
+                <div class="trade-history" id="tradeHistory">
+                    <div class="empty-state small">
+                        <span class="empty-text">No trades yet</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts -->
+            <div class="panel-section" id="alertsSection">
+                <div class="panel-section-header">
+                    <h3 class="panel-title">Signals & Alerts</h3>
+                    <button class="btn-text" id="clearAlertsBtn">Clear</button>
+                </div>
+                <div class="alerts-feed" id="alertsFeed">
+                    <div class="empty-state small">
+                        <span class="empty-text">Waiting for signals...</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ====== MOBILE NAVIGATION ====== -->
+    <nav class="mobile-nav" id="mobileNav">
+        <button class="mobile-nav-btn active" data-view="chart">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            <span>Chart</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="signals">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+            <span>Signals</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="trade">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            <span>Trade</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="portfolio">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            <span>Portfolio</span>
+        </button>
+    </nav>
+
+    <!-- ====== TOAST NOTIFICATIONS ====== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ====== TRADE CONFIRMATION MODAL ====== -->
+    <div class="modal-overlay" id="tradeModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Confirm Trade</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+                <button class="btn btn-primary" id="modalConfirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== SCRIPTS ====== -->
+    <script src="indicators.js"></script>
+    <script src="portfolio.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
