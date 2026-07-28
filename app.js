@@ -49,29 +49,37 @@ class BinanceAPI {
             `https://api3.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`
         ];
 
-        let lastErr = null;
-        for (const url of endpoints) {
-            try {
-                const res = await fetch(url);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data) && data.length > 0) {
-                        return data.map(k => ({
-                            time: Math.floor(k[0] / 1000),
-                            open: parseFloat(k[1]),
-                            high: parseFloat(k[2]),
-                            low: parseFloat(k[3]),
-                            close: parseFloat(k[4]),
-                            volume: parseFloat(k[5]),
-                        }));
-                    }
-                }
-            } catch (e) {
-                lastErr = e;
+        const fetchWithTimeout = (url, ms = 2500) => {
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error('Timeout')), ms);
+                fetch(url).then(res => {
+                    clearTimeout(timer);
+                    if (res.ok) resolve(res.json());
+                    else reject(new Error(`HTTP ${res.status}`));
+                }).catch(err => {
+                    clearTimeout(timer);
+                    reject(err);
+                });
+            });
+        };
+
+        try {
+            // Race endpoints in parallel for instant sub-second response
+            const data = await Promise.any(endpoints.map(url => fetchWithTimeout(url, 2500)));
+            if (Array.isArray(data) && data.length > 0) {
+                return data.map(k => ({
+                    time: Math.floor(k[0] / 1000),
+                    open: parseFloat(k[1]),
+                    high: parseFloat(k[2]),
+                    low: parseFloat(k[3]),
+                    close: parseFloat(k[4]),
+                    volume: parseFloat(k[5]),
+                }));
             }
+        } catch (e) {
+            console.warn('Fast endpoint race failed, using immediate fallback candles:', e);
         }
 
-        console.warn('All Binance REST endpoints failed, generating fallback candle data:', lastErr);
         return BinanceAPI.generateFallbackKlines(limit);
     }
 
