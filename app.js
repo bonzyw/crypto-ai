@@ -1305,17 +1305,17 @@ class CryptoVisionApp {
         });
 
         // Trade tabs (buy/sell)
-        document.getElementById('buyTab').addEventListener('click', () => this.setTradeSide('buy'));
-        document.getElementById('sellTab').addEventListener('click', () => this.setTradeSide('sell'));
+        document.getElementById('buyTab')?.addEventListener('click', () => this.setTradeSide('buy'));
+        document.getElementById('sellTab')?.addEventListener('click', () => this.setTradeSide('sell'));
 
         // Trade form submit
-        document.getElementById('tradeForm').addEventListener('submit', (e) => {
+        document.getElementById('tradeForm')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.executeTrade();
         });
 
         // Market price button
-        document.getElementById('marketPriceBtn').addEventListener('click', () => {
+        document.getElementById('marketPriceBtn')?.addEventListener('click', () => {
             document.getElementById('tradePrice').value = this.currentPrice;
             this.updateTradeReceive();
         });
@@ -1340,11 +1340,11 @@ class CryptoVisionApp {
         });
 
         // Trade amount input change
-        document.getElementById('tradeAmount').addEventListener('input', () => this.updateTradeReceive());
-        document.getElementById('tradePrice').addEventListener('input', () => this.updateTradeReceive());
+        document.getElementById('tradeAmount')?.addEventListener('input', () => this.updateTradeReceive());
+        document.getElementById('tradePrice')?.addEventListener('input', () => this.updateTradeReceive());
 
         // Reset portfolio
-        document.getElementById('resetPortfolioBtn').addEventListener('click', () => {
+        document.getElementById('resetPortfolioBtn')?.addEventListener('click', () => {
             if (confirm('Reset your virtual portfolio to $10,000? All positions and history will be lost.')) {
                 this.portfolio.reset();
                 this.updatePortfolioDisplay();
@@ -1353,7 +1353,7 @@ class CryptoVisionApp {
         });
 
         // Clear alerts
-        document.getElementById('clearAlertsBtn').addEventListener('click', () => {
+        document.getElementById('clearAlertsBtn')?.addEventListener('click', () => {
             this.alertSystem.clear();
         });
 
@@ -1504,7 +1504,7 @@ class CryptoVisionApp {
         document.getElementById('modalConfirm')?.addEventListener('click', closeM);
 
         // View all trades
-        document.getElementById('viewAllTradesBtn').addEventListener('click', () => {
+        document.getElementById('viewAllTradesBtn')?.addEventListener('click', () => {
             this.showAllTrades();
         });
     }
