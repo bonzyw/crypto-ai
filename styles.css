@@ -1547,7 +1547,12 @@ body {
       "header"
       "main";
     height: 100vh;
-    padding-bottom: 56px;
+    padding-bottom: 75px !important;
+  }
+
+  .main-content {
+    padding-bottom: 80px !important;
+    overflow-y: auto;
   }
 
   .sidebar {
@@ -1558,6 +1563,7 @@ body {
     display: flex !important;
     border-left: none;
     border-top: 1px solid var(--border-color);
+    padding-bottom: 80px !important;
   }
 
   .header-search {
@@ -1566,6 +1572,13 @@ body {
 
   .pair-price-large {
     font-size: 1.3rem;
+  }
+
+  .alerts-feed, #toastContainer {
+    bottom: 75px !important;
+    right: 16px !important;
+    left: 16px !important;
+    max-width: calc(100vw - 32px) !important;
   }
 }
 
