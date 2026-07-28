@@ -661,7 +661,12 @@ class CryptoVisionApp {
     constructor() {
         this.currentSymbol = CONFIG.DEFAULT_SYMBOL;
         this.currentInterval = CONFIG.DEFAULT_INTERVAL;
-        this.currentCoinInfo = CONFIG.WATCHLIST[0];
+        this.tradeSide = 'buy';
+        
+        // Load saved user state on startup
+        this.loadAppState();
+
+        this.currentCoinInfo = CONFIG.WATCHLIST.find(c => c.symbol === this.currentSymbol) || CONFIG.WATCHLIST[0];
         this.candles = [];
         this.ws = null;
         this.miniTickerWs = null;
@@ -671,12 +676,38 @@ class CryptoVisionApp {
         this.analysisResult = null;
         this.watchlistPrices = {};
         this.currentPrice = 0;
-        this.tradeSide = 'buy';
 
         // Intervals
         this.signalInterval = null;
         this.orderbookInterval = null;
         this.fearGreedInterval = null;
+    }
+
+    loadAppState() {
+        try {
+            const saved = localStorage.getItem('cryptovision_app_state');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed.symbol) this.currentSymbol = parsed.symbol;
+                if (parsed.interval) this.currentInterval = parsed.interval;
+                if (parsed.tradeSide) this.tradeSide = parsed.tradeSide;
+            }
+        } catch (e) {
+            console.warn('Could not load app state:', e);
+        }
+    }
+
+    saveAppState() {
+        try {
+            const state = {
+                symbol: this.currentSymbol,
+                interval: this.currentInterval,
+                tradeSide: this.tradeSide
+            };
+            localStorage.setItem('cryptovision_app_state', JSON.stringify(state));
+        } catch (e) {
+            console.warn('Could not save app state:', e);
+        }
     }
 
     async init() {
@@ -797,6 +828,9 @@ class CryptoVisionApp {
 
         // Update trade form
         this.updateTradeForm();
+
+        // Save state to localStorage
+        this.saveAppState();
     }
 
     async changeInterval(interval) {
@@ -805,6 +839,7 @@ class CryptoVisionApp {
         // Update active tab
         document.querySelectorAll('.tf-tab').forEach(t => t.classList.toggle('active', t.dataset.interval === interval));
 
+        this.saveAppState();
         await this.loadSymbol(this.currentSymbol);
     }
 
@@ -1527,6 +1562,7 @@ class CryptoVisionApp {
             document.getElementById('tradeAvailable').textContent = formatUSD(value);
         }
         this.updateTradeReceive();
+        this.saveAppState();
     }
 
     updateTradeForm() {

@@ -287,7 +287,7 @@ window.TechnicalAnalysis = class TechnicalAnalysis {
     }
 
     /**
-     * Main Signal Generation Engine
+     * Advanced Multi-Factor Signal Generation Engine
      * @param {Array} candles - Array of {time, open, high, low, close, volume}
      * @param {Array} closes - Array of {time, close}
      * @returns {Object} { indicators, signals, composite }
@@ -305,10 +305,12 @@ window.TechnicalAnalysis = class TechnicalAnalysis {
 
         const last = (arr) => arr.length > 0 ? arr[arr.length - 1] : null;
         const prev = (arr) => arr.length > 1 ? arr[arr.length - 2] : null;
+        const prev2 = (arr) => arr.length > 2 ? arr[arr.length - 3] : null;
 
         const currentPrice = last(closes)?.close || 0;
 
         const rsi = last(rsiArr);
+        const prevRsi = prev(rsiArr);
         const macd = last(macdArr);
         const prevMacd = prev(macdArr);
         const bb = last(bbArr);
@@ -320,7 +322,7 @@ window.TechnicalAnalysis = class TechnicalAnalysis {
         const stoch = last(stochArr);
         const prevStoch = prev(stochArr);
         const vol = last(volProfileArr);
-        
+
         const signals = {};
         let rsiScore = 0;
         let macdScore = 0;
@@ -330,87 +332,176 @@ window.TechnicalAnalysis = class TechnicalAnalysis {
         let volScore = 0;
         let sma50Score = 0;
 
-        // 1. RSI
+        // 1. RSI (14) Continuous Threshold & Momentum
         if (rsi) {
-            if (rsi.value < 30) { signals.rsi = { signal: 'BUY', value: rsi.value }; rsiScore = 1; }
-            else if (rsi.value > 70) { signals.rsi = { signal: 'SELL', value: rsi.value }; rsiScore = -1; }
-            else { signals.rsi = { signal: 'HOLD', value: rsi.value }; }
-        }
-
-        // 2. MACD
-        if (macd && prevMacd) {
-            const crossedAbove = prevMacd.macd <= prevMacd.signal && macd.macd > macd.signal;
-            const crossedBelow = prevMacd.macd >= prevMacd.signal && macd.macd < macd.signal;
-            if (crossedAbove) { signals.macd = { signal: 'BUY', value: macd.histogram }; macdScore = 1; }
-            else if (crossedBelow) { signals.macd = { signal: 'SELL', value: macd.histogram }; macdScore = -1; }
-            else { signals.macd = { signal: 'HOLD', value: macd.histogram }; }
-        }
-
-        // 3. Bollinger Bands
-        if (bb) {
-            if (currentPrice < bb.lower) { signals.bollinger = { signal: 'BUY', value: currentPrice }; bbScore = 1; }
-            else if (currentPrice > bb.upper) { signals.bollinger = { signal: 'SELL', value: currentPrice }; bbScore = -1; }
-            else { signals.bollinger = { signal: 'HOLD', value: currentPrice }; }
-        }
-
-        // 4. EMA Cross (9 / 21)
-        if (ema9 && ema21 && prevEma9 && prevEma21) {
-            const goldenCross = prevEma9.value <= prevEma21.value && ema9.value > ema21.value;
-            const deathCross = prevEma9.value >= prevEma21.value && ema9.value < ema21.value;
-            if (goldenCross) { signals.emaCross = { signal: 'BUY', value: ema9.value - ema21.value }; emaScore = 1; }
-            else if (deathCross) { signals.emaCross = { signal: 'SELL', value: ema9.value - ema21.value }; emaScore = -1; }
-            else { signals.emaCross = { signal: 'HOLD', value: ema9.value - ema21.value }; }
-        }
-
-        // 5. Stochastic
-        if (stoch && prevStoch) {
-            const crossedAbove = prevStoch.k <= prevStoch.d && stoch.k > stoch.d;
-            const crossedBelow = prevStoch.k >= prevStoch.d && stoch.k < stoch.d;
-            if (stoch.k < 20 && crossedAbove) { signals.stochastic = { signal: 'BUY', value: stoch.k }; stochScore = 1; }
-            else if (stoch.k > 80 && crossedBelow) { signals.stochastic = { signal: 'SELL', value: stoch.k }; stochScore = -1; }
-            else { signals.stochastic = { signal: 'HOLD', value: stoch.k }; }
-        }
-
-        // 6. Volume Profile Spikes
-        if (vol) {
-            if (vol.isSpike) {
-                // Determine direction based on latest candle price change
-                const priceUp = candles.length > 1 && candles[candles.length - 1].close >= candles[candles.length - 2].close;
-                if (priceUp) { signals.volume = { signal: 'BUY', value: vol.ratio }; volScore = 1; }
-                else { signals.volume = { signal: 'SELL', value: vol.ratio }; volScore = -1; }
+            const val = rsi.value;
+            const isRising = prevRsi ? val > prevRsi.value : false;
+            if (val <= 30) {
+                signals.rsi = { signal: 'BUY', value: val, text: 'Oversold (<30)' };
+                rsiScore = 1.0;
+            } else if (val >= 70) {
+                signals.rsi = { signal: 'SELL', value: val, text: 'Overbought (>70)' };
+                rsiScore = -1.0;
+            } else if (val > 55 && isRising) {
+                signals.rsi = { signal: 'BUY', value: val, text: 'Bullish Momentum' };
+                rsiScore = 0.4;
+            } else if (val < 45 && !isRising) {
+                signals.rsi = { signal: 'SELL', value: val, text: 'Bearish Momentum' };
+                rsiScore = -0.4;
             } else {
-                signals.volume = { signal: 'HOLD', value: vol.ratio };
+                signals.rsi = { signal: 'HOLD', value: val, text: 'Neutral Zone' };
+                rsiScore = 0.0;
             }
         }
 
-        // 7. Price vs SMA(50)
-        if (sma50) {
-            if (currentPrice > sma50.value) { signals.sma50 = { signal: 'BUY', value: currentPrice - sma50.value }; sma50Score = 1; }
-            else if (currentPrice < sma50.value) { signals.sma50 = { signal: 'SELL', value: currentPrice - sma50.value }; sma50Score = -1; }
-            else { signals.sma50 = { signal: 'HOLD', value: 0 }; }
+        // 2. MACD (12, 26, 9) Histogram & Crossover Momentum
+        if (macd) {
+            const hist = macd.histogram;
+            const prevHist = prevMacd ? prevMacd.histogram : 0;
+            const crossedAbove = prevMacd && prevMacd.macd <= prevMacd.signal && macd.macd > macd.signal;
+            const crossedBelow = prevMacd && prevMacd.macd >= prevMacd.signal && macd.macd < macd.signal;
+
+            if (crossedAbove) {
+                signals.macd = { signal: 'BUY', value: hist, text: 'Bullish Crossover' };
+                macdScore = 1.0;
+            } else if (crossedBelow) {
+                signals.macd = { signal: 'SELL', value: hist, text: 'Bearish Crossover' };
+                macdScore = -1.0;
+            } else if (macd.macd > macd.signal && hist > 0) {
+                signals.macd = { signal: hist > prevHist ? 'BUY' : 'HOLD', value: hist, text: hist > prevHist ? 'Expanding Hist (Up)' : 'Positive Hist' };
+                macdScore = hist > prevHist ? 0.6 : 0.3;
+            } else if (macd.macd < macd.signal && hist < 0) {
+                signals.macd = { signal: hist < prevHist ? 'SELL' : 'HOLD', value: hist, text: hist < prevHist ? 'Expanding Hist (Down)' : 'Negative Hist' };
+                macdScore = hist < prevHist ? -0.6 : -0.3;
+            } else {
+                signals.macd = { signal: 'HOLD', value: hist, text: 'Neutral MACD' };
+                macdScore = 0.0;
+            }
         }
 
-        // Composite Weighted Score Calculation
-        const score = (rsiScore * 0.20) + 
-                      (macdScore * 0.20) + 
-                      (bbScore * 0.15) + 
-                      (emaScore * 0.15) + 
-                      (stochScore * 0.10) + 
-                      (volScore * 0.10) + 
+        // 3. Bollinger Bands (20, 2) Price Position
+        if (bb) {
+            const upper = bb.upper;
+            const lower = bb.lower;
+            const middle = bb.middle;
+            if (currentPrice <= lower) {
+                signals.bollinger = { signal: 'BUY', value: currentPrice, text: 'Lower Band Touch (Oversold)' };
+                bbScore = 1.0;
+            } else if (currentPrice >= upper) {
+                signals.bollinger = { signal: 'SELL', value: currentPrice, text: 'Upper Band Touch (Overbought)' };
+                bbScore = -1.0;
+            } else if (currentPrice > middle) {
+                signals.bollinger = { signal: 'BUY', value: currentPrice, text: 'Above Middle Band' };
+                bbScore = 0.3;
+            } else if (currentPrice < middle) {
+                signals.bollinger = { signal: 'SELL', value: currentPrice, text: 'Below Middle Band' };
+                bbScore = -0.3;
+            } else {
+                signals.bollinger = { signal: 'HOLD', value: currentPrice, text: 'Middle Band' };
+                bbScore = 0.0;
+            }
+        }
+
+        // 4. EMA Cross (9 / 21) Trend & Crossover
+        if (ema9 && ema21) {
+            const goldenCross = prevEma9 && prevEma21 && prevEma9.value <= prevEma21.value && ema9.value > ema21.value;
+            const deathCross = prevEma9 && prevEma21 && prevEma9.value >= prevEma21.value && ema9.value < ema21.value;
+
+            if (goldenCross) {
+                signals.emaCross = { signal: 'BUY', value: ema9.value - ema21.value, text: 'Golden Cross (9>21)' };
+                emaScore = 1.0;
+            } else if (deathCross) {
+                signals.emaCross = { signal: 'SELL', value: ema9.value - ema21.value, text: 'Death Cross (9<21)' };
+                emaScore = -1.0;
+            } else if (ema9.value > ema21.value) {
+                signals.emaCross = { signal: 'BUY', value: ema9.value - ema21.value, text: 'Bullish EMA Alignment' };
+                emaScore = 0.5;
+            } else if (ema9.value < ema21.value) {
+                signals.emaCross = { signal: 'SELL', value: ema9.value - ema21.value, text: 'Bearish EMA Alignment' };
+                emaScore = -0.5;
+            } else {
+                signals.emaCross = { signal: 'HOLD', value: 0, text: 'EMA Neutral' };
+                emaScore = 0.0;
+            }
+        }
+
+        // 5. Stochastic (14, 3) Oscillator
+        if (stoch) {
+            const crossedAbove = prevStoch && prevStoch.k <= prevStoch.d && stoch.k > stoch.d;
+            const crossedBelow = prevStoch && prevStoch.k >= prevStoch.d && stoch.k < stoch.d;
+
+            if (stoch.k <= 20 && crossedAbove) {
+                signals.stochastic = { signal: 'BUY', value: stoch.k, text: 'Stoch Bullish Cross (<20)' };
+                stochScore = 1.0;
+            } else if (stoch.k >= 80 && crossedBelow) {
+                signals.stochastic = { signal: 'SELL', value: stoch.k, text: 'Stoch Bearish Cross (>80)' };
+                stochScore = -1.0;
+            } else if (stoch.k > 75) {
+                signals.stochastic = { signal: 'SELL', value: stoch.k, text: 'High Stoch (>75)' };
+                stochScore = -0.4;
+            } else if (stoch.k < 25) {
+                signals.stochastic = { signal: 'BUY', value: stoch.k, text: 'Low Stoch (<25)' };
+                stochScore = 0.4;
+            } else {
+                signals.stochastic = { signal: 'HOLD', value: stoch.k, text: 'Stoch Mid Zone' };
+                stochScore = 0.0;
+            }
+        }
+
+        // 6. Volume Profile & Spike Direction
+        if (vol) {
+            if (vol.isSpike) {
+                const priceUp = candles.length > 1 && candles[candles.length - 1].close >= candles[candles.length - 2].close;
+                if (priceUp) {
+                    signals.volume = { signal: 'BUY', value: vol.ratio, text: 'High Volume Buying Spike' };
+                    volScore = 0.8;
+                } else {
+                    signals.volume = { signal: 'SELL', value: vol.ratio, text: 'High Volume Selling Spike' };
+                    volScore = -0.8;
+                }
+            } else {
+                signals.volume = { signal: 'HOLD', value: vol.ratio, text: 'Normal Volume' };
+                volScore = 0.0;
+            }
+        }
+
+        // 7. Price vs SMA 50 Macro Baseline Trend
+        if (sma50) {
+            const diffPct = ((currentPrice - sma50.value) / sma50.value) * 100;
+            if (diffPct > 0.5) {
+                signals.sma50 = { signal: 'BUY', value: diffPct, text: `Above SMA50 (+${diffPct.toFixed(1)}%)` };
+                sma50Score = 0.5;
+            } else if (diffPct < -0.5) {
+                signals.sma50 = { signal: 'SELL', value: diffPct, text: `Below SMA50 (${diffPct.toFixed(1)}%)` };
+                sma50Score = -0.5;
+            } else {
+                signals.sma50 = { signal: 'HOLD', value: diffPct, text: 'At SMA50 Baseline' };
+                sma50Score = 0.0;
+            }
+        }
+
+        // Quantitative Weighted Composite Score Calculation
+        const score = (rsiScore * 0.20) +
+                      (macdScore * 0.20) +
+                      (bbScore * 0.15) +
+                      (emaScore * 0.15) +
+                      (stochScore * 0.10) +
+                      (volScore * 0.10) +
                       (sma50Score * 0.10);
-        
+
         let finalSignal = 'HOLD';
-        if (score > 0.5) finalSignal = 'STRONG_BUY';
-        else if (score > 0.2) finalSignal = 'BUY';
-        else if (score < -0.5) finalSignal = 'STRONG_SELL';
-        else if (score < -0.2) finalSignal = 'SELL';
+        if (score >= 0.45) finalSignal = 'STRONG_BUY';
+        else if (score >= 0.18) finalSignal = 'BUY';
+        else if (score <= -0.45) finalSignal = 'STRONG_SELL';
+        else if (score <= -0.18) finalSignal = 'SELL';
 
         // Calculate prediction trade targets (Take Profit, Stop Loss, Risk/Reward)
+        const atrEst = currentPrice * 0.02; // estimated 2% volatility ATR
         let targets = {
             entry: currentPrice,
-            tp1: currentPrice * (finalSignal.includes('BUY') ? 1.025 : 0.975),
-            tp2: currentPrice * (finalSignal.includes('BUY') ? 1.05 : 0.95),
-            sl: currentPrice * (finalSignal.includes('BUY') ? 0.985 : 1.015),
+            tp1: currentPrice + (finalSignal.includes('BUY') ? atrEst * 1.5 : -atrEst * 1.5),
+            tp2: currentPrice + (finalSignal.includes('BUY') ? atrEst * 3.0 : -atrEst * 3.0),
+            sl: currentPrice + (finalSignal.includes('BUY') ? -atrEst * 1.2 : atrEst * 1.2),
             riskReward: '1 : 2.5'
         };
 
