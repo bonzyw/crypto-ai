@@ -1546,13 +1546,17 @@ body {
     grid-template-areas:
       "header"
       "main";
-    height: 100vh;
-    padding-bottom: 75px !important;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto !important;
+    overflow-y: auto !important;
+    padding-bottom: 95px !important;
   }
 
   .main-content {
-    padding-bottom: 80px !important;
-    overflow-y: auto;
+    padding-bottom: 95px !important;
+    overflow-y: visible !important;
+    height: auto !important;
   }
 
   .sidebar {
@@ -1563,7 +1567,9 @@ body {
     display: flex !important;
     border-left: none;
     border-top: 1px solid var(--border-color);
-    padding-bottom: 80px !important;
+    padding-bottom: 95px !important;
+    height: auto !important;
+    overflow-y: visible !important;
   }
 
   .header-search {
@@ -1575,10 +1581,15 @@ body {
   }
 
   .alerts-feed, #toastContainer {
-    bottom: 75px !important;
+    bottom: 90px !important;
     right: 16px !important;
     left: 16px !important;
     max-width: calc(100vw - 32px) !important;
+  }
+
+  .chart-container {
+    height: 380px !important;
+    min-height: 380px !important;
   }
 }
 
@@ -1589,45 +1600,51 @@ body {
     grid-template-areas:
       "header"
       "main";
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto !important;
+    overflow-y: auto !important;
+    padding-bottom: 95px !important;
   }
 
   .header {
     padding: 0 16px;
   }
-  
+
   .header-search, .header-stats {
     display: none;
   }
-  
+
   .pair-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
   }
-  
+
   .pair-price-large {
     margin-left: 0;
   }
-  
+
   .pair-stats-row {
     width: 100%;
     justify-content: space-between;
     overflow-x: auto;
     padding-bottom: 8px;
   }
-  
+
   .chart-controls {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
   }
-  
+
   .chart-container {
-    height: 300px;
+    height: 380px !important;
+    min-height: 380px !important;
   }
-  
+
   .signal-dashboard {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 }
 
