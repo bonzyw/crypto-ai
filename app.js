@@ -1814,13 +1814,65 @@ class CryptoVisionApp {
         }, 4000);
     }
 
-    // ---------- MOBILE ----------
+    // ---------- NAVIGATION (Chart, Signals, Trade, Portfolio) ----------
     handleMobileView(view) {
+        const targetMap = {
+            chart: 'chartWrapper',
+            signals: 'predictionBanner',
+            trade: 'tradeSection',
+            portfolio: 'portfolioSection'
+        };
+
+        const targetId = targetMap[view] || 'chartWrapper';
+
+        // Desktop View: Smooth scroll to target section
+        if (window.innerWidth >= 1024) {
+            const el = document.getElementById(targetId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            return;
+        }
+
+        // Mobile View: Toggle section visibility dynamically
         const main = document.getElementById('mainContent');
         const panel = document.getElementById('rightPanel');
-        // Simple toggle classes for mobile display
-        main.dataset.mobileView = view;
-        panel.dataset.mobileView = view;
+        const chartWrapper = document.getElementById('chartWrapper');
+        const subCharts = document.querySelectorAll('.sub-chart-container');
+        const signalDashboard = document.getElementById('signalDashboard');
+        const orderBookSection = document.getElementById('orderBookSection');
+        const tradeSection = document.getElementById('tradeSection');
+        const portfolioSection = document.getElementById('portfolioSection');
+
+        if (view === 'chart') {
+            if (main) main.style.display = 'flex';
+            if (panel) panel.style.display = 'none';
+            if (chartWrapper) chartWrapper.style.display = 'block';
+            subCharts.forEach(sc => sc.style.display = 'block');
+            if (signalDashboard) signalDashboard.style.display = 'block';
+            document.getElementById('chartWrapper')?.scrollIntoView({ behavior: 'smooth' });
+        } else if (view === 'signals') {
+            if (main) main.style.display = 'flex';
+            if (panel) panel.style.display = 'none';
+            if (chartWrapper) chartWrapper.style.display = 'block';
+            subCharts.forEach(sc => sc.style.display = 'block');
+            if (signalDashboard) signalDashboard.style.display = 'block';
+            document.getElementById('predictionBanner')?.scrollIntoView({ behavior: 'smooth' });
+        } else if (view === 'trade') {
+            if (main) main.style.display = 'none';
+            if (panel) panel.style.display = 'flex';
+            if (orderBookSection) orderBookSection.style.display = 'block';
+            if (tradeSection) tradeSection.style.display = 'block';
+            if (portfolioSection) portfolioSection.style.display = 'block';
+            document.getElementById('tradeSection')?.scrollIntoView({ behavior: 'smooth' });
+        } else if (view === 'portfolio') {
+            if (main) main.style.display = 'none';
+            if (panel) panel.style.display = 'flex';
+            if (orderBookSection) orderBookSection.style.display = 'none';
+            if (tradeSection) tradeSection.style.display = 'none';
+            if (portfolioSection) portfolioSection.style.display = 'block';
+            document.getElementById('portfolioSection')?.scrollIntoView({ behavior: 'smooth' });
+        }
     }
 
     // ---------- PERIODIC TASKS ----------
