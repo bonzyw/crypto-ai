@@ -1444,6 +1444,12 @@ class CryptoVisionApp {
             });
         }
 
+        // Binance P2P Trading Desk Button
+        const p2pBtn = document.getElementById('p2pBtn');
+        if (p2pBtn) {
+            p2pBtn.addEventListener('click', () => this.showP2PTradingModal());
+        }
+
         // Settings Button
         const settingsBtn = document.getElementById('settingsBtn');
         if (settingsBtn) {
@@ -1758,6 +1764,124 @@ class CryptoVisionApp {
                 document.getElementById('searchInput').value = '';
             });
         });
+    }
+
+    // ---------- BINANCE P2P TRADING DESK ----------
+    showP2PTradingModal() {
+        const merchants = [
+            { name: 'BinancePro_Merchant', verified: true, orders: '2,840', completion: '99.8%', priceUsd: 1.001, fiatRate: { USD: 1.001, EUR: 0.92, NGN: 1485.0, GBP: 0.79, INR: 83.5, BRL: 5.65, AED: 3.67 }, available: '15,400 USDT', limits: '$50 - $5,000', payments: ['Bank Transfer', 'Wise', 'Revolut'] },
+            { name: 'SwiftPay_Global', verified: true, orders: '1,920', completion: '99.2%', priceUsd: 1.002, fiatRate: { USD: 1.002, EUR: 0.922, NGN: 1488.0, GBP: 0.792, INR: 83.7, BRL: 5.67, AED: 3.68 }, available: '28,900 USDT', limits: '$100 - $10,000', payments: ['Zelle', 'PayPal', 'SEPA Instant'] },
+            { name: 'AlphaCrypto_Express', verified: true, orders: '4,150', completion: '99.9%', priceUsd: 1.000, fiatRate: { USD: 1.000, EUR: 0.919, NGN: 1480.0, GBP: 0.788, INR: 83.2, BRL: 5.62, AED: 3.66 }, available: '42,000 USDT', limits: '$20 - $20,000', payments: ['Bank Transfer', 'AirTM', 'Revolut'] },
+            { name: 'ApexExchange_P2P', verified: false, orders: '860', completion: '98.5%', priceUsd: 1.003, fiatRate: { USD: 1.003, EUR: 0.925, NGN: 1490.0, GBP: 0.795, INR: 84.0, BRL: 5.70, AED: 3.69 }, available: '8,500 USDT', limits: '$30 - $3,000', payments: ['Bank Transfer', 'Wise'] }
+        ];
+
+        const body = `
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-tertiary); padding:10px 14px; border-radius:8px; flex-wrap:wrap; gap:10px;">
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-primary" id="p2pBuyTab" style="padding:6px 16px; font-size:12px; font-weight:700;">Buy Crypto</button>
+                        <button class="btn btn-secondary" id="p2pSellTab" style="padding:6px 16px; font-size:12px; font-weight:700;">Sell Crypto</button>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <span style="font-size:12px; color:var(--text-muted);">Fiat Currency:</span>
+                        <select id="p2pFiatSelect" style="background:var(--bg-primary); color:var(--text-primary); border:1px solid var(--border-color); padding:4px 8px; border-radius:6px; font-size:12px; font-family:var(--font-mono);">
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="NGN">NGN (₦)</option>
+                            <option value="GBP">GBP (£)</option>
+                            <option value="INR">INR (₹)</option>
+                            <option value="BRL">BRL (R$)</option>
+                            <option value="AED">AED (AED)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+                        <thead>
+                            <tr style="border-bottom:1px solid var(--border-color); color:var(--text-muted); font-size:11px; text-transform:uppercase;">
+                                <th style="padding:8px;">Merchant</th>
+                                <th style="padding:8px;">Unit Price</th>
+                                <th style="padding:8px;">Available / Limit</th>
+                                <th style="padding:8px;">Payment Methods</th>
+                                <th style="padding:8px; text-align:right;">Trade</th>
+                            </tr>
+                        </thead>
+                        <tbody id="p2pMerchantBody">
+                            ${merchants.map((m) => `
+                                <tr style="border-bottom:1px solid var(--border-color);">
+                                    <td style="padding:10px 8px;">
+                                        <div style="font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:4px;">
+                                            ${m.name} ${m.verified ? '<span style="color:#3b82f6;" title="Verified Merchant">✔</span>' : ''}
+                                        </div>
+                                        <div style="font-size:10px; color:var(--text-muted);">${m.orders} orders | ${m.completion}</div>
+                                    </td>
+                                    <td style="padding:10px 8px; font-family:var(--font-mono); font-weight:700; color:var(--gain); font-size:13px;" class="p2p-unit-price" data-usd="${m.priceUsd}" data-fiat-rates='${JSON.stringify(m.fiatRate)}'>
+                                        $${m.priceUsd.toFixed(3)} USD
+                                    </td>
+                                    <td style="padding:10px 8px; font-family:var(--font-mono);">
+                                        <div>${m.available}</div>
+                                        <div style="font-size:10px; color:var(--text-muted);">${m.limits}</div>
+                                    </td>
+                                    <td style="padding:10px 8px;">
+                                        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                                            ${m.payments.map(p => `<span style="background:var(--bg-tertiary); padding:2px 6px; border-radius:4px; font-size:10px; border:1px solid var(--border-color);">${p}</span>`).join('')}
+                                        </div>
+                                    </td>
+                                    <td style="padding:10px 8px; text-align:right;">
+                                        <button class="btn p2p-trade-btn" data-merchant="${m.name}" data-price="${m.priceUsd}" style="background:var(--gain); color:#fff; padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; border:none; cursor:pointer;">
+                                            Buy USDT
+                                        </button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="p2pEscrowNotice" style="background:rgba(99, 102, 241, 0.1); border:1px solid rgba(99, 102, 241, 0.3); padding:10px; border-radius:8px; font-size:11px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
+                    <span>🛡️ <strong>Binance P2P Escrow Protection</strong>: Crypto funds are locked in smart escrow until payment is confirmed.</span>
+                </div>
+            </div>
+        `;
+
+        this.showModal('🤝 Binance Peer-to-Peer (P2P) Express Trading Desk', body);
+
+        // Bind Fiat selector changes inside modal
+        setTimeout(() => {
+            const fiatSelect = document.getElementById('p2pFiatSelect');
+            if (fiatSelect) {
+                fiatSelect.addEventListener('change', (e) => {
+                    const currency = e.target.value;
+                    const symbols = { USD: '$', EUR: '€', NGN: '₦', GBP: '£', INR: '₹', BRL: 'R$', AED: 'AED ' };
+                    const sym = symbols[currency] || '';
+
+                    document.querySelectorAll('.p2p-unit-price').forEach(el => {
+                        const rates = JSON.parse(el.dataset.fiatRates || '{}');
+                        const rate = rates[currency] || parseFloat(el.dataset.usd);
+                        el.textContent = `${sym}${rate.toLocaleString(undefined, { minimumFractionDigits: 2 })} ${currency}`;
+                    });
+                });
+            }
+
+            // Bind Buy USDT merchant action buttons
+            document.querySelectorAll('.p2p-trade-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const merchant = btn.dataset.merchant;
+                    const price = parseFloat(btn.dataset.price);
+                    const amountUSD = 500;
+                    const result = this.portfolio.buy('USDT', price, amountUSD);
+
+                    if (result.success) {
+                        this.updatePortfolioDisplay();
+                        this.hideModal();
+                        this.showToastMessage(`🟢 P2P Escrow Order Complete with ${merchant}! Received ${(amountUSD / price).toFixed(2)} USDT into Virtual Portfolio.`, 'buy');
+                    } else {
+                        this.showToastMessage(`P2P Transaction Error: ${result.error}`, 'error');
+                    }
+                });
+            });
+        }, 100);
     }
 
     // ---------- MODALS ----------
